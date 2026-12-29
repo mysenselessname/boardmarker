@@ -215,7 +215,7 @@ export function defaultProject(): BMProject {
     bg: "white",
     fieldW: Math.round(PX_PER_CM * 21),
     fieldH: Math.round(PX_PER_CM * 29.7),
-    appVersion: "1.0.0",
+    appVersion: "1.1.0",
   };
 }
 

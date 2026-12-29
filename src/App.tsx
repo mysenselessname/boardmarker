@@ -6,10 +6,12 @@ import LeftPanel from "./components/LeftPanel";
 import RightPanel from "./components/RightPanel";
 import BoardCanvas from "./components/BoardCanvas";
 import StatusBar from "./components/StatusBar";
-import { onImageDrop } from "./lib/tauri";
+import { onImageDrop, openUrl } from "./lib/tauri";
+import { useT } from "./i18n";
 
 function ScopeViewer() {
   const id = useStore((s) => s.scopeViewerId);
+  const t = useT();
   const photo = useStore((s) => s.project.photos.find((p) => p.id === s.project.activePhotoId));
   const m = photo?.markers.find((x) => x.id === id);
   if (!m || !m.scopeImg) return null;
@@ -23,10 +25,10 @@ function ScopeViewer() {
     >
       <div className="scope-viewer-body" onClick={(e) => e.stopPropagation()}>
         <div className="scope-viewer-head">
-          <span>{m.label || "Осциллограмма"}</span>
+          <span>{m.label || t("scopeViewerHead")}</span>
           <button onClick={() => useStore.getState().closeScopeViewer()}>✕</button>
         </div>
-        <img src={m.scopeImg} alt="осциллограмма" />
+        <img src={m.scopeImg} alt="scope" />
         {m.note && <div className="scope-viewer-note">{m.note}</div>}
       </div>
     </div>
@@ -35,7 +37,11 @@ function ScopeViewer() {
 
 function About() {
   const show = useStore((s) => s.showAbout);
+  const lang = useStore((s) => s.lang);
+  const t = useT();
   if (!show) return null;
+  const link = "https://github.com/mysenselessname";
+  const tg = "https://t.me/mysenselessname";
   return (
     <div className="scope-viewer" onClick={() => useStore.getState().setShowAbout(false)}>
       <div className="scope-viewer-body about-body" onClick={(e) => e.stopPropagation()}>
@@ -43,24 +49,52 @@ function About() {
           <span className="brand-dot" />
           BoardMarker
         </div>
-        <div className="about-version">Версия 1.0.0</div>
-        <div className="about-text">
-          Рабочее место мастера: разметка фото плат замерами (сопротивление, напряжение, ток,
-          ёмкость, частота), осциллограммами и датащитами. Отчёты в PNG и PDF. Работает
-          полностью офлайн — данные хранятся только на вашем компьютере.
+        <div className="about-version">{t("aboutVersion")}</div>
+        <div className="about-lang">
+          <span>{t("language")}:</span>
+          <div className="lang-toggle">
+            <button
+              className={lang === "ru" ? "active" : ""}
+              onClick={() => useStore.getState().setLang("ru")}
+            >
+              Русский
+            </button>
+            <button
+              className={lang === "en" ? "active" : ""}
+              onClick={() => useStore.getState().setLang("en")}
+            >
+              English
+            </button>
+          </div>
         </div>
-        <div className="about-text">
-          Приложение бесплатное: можно свободно пользоваться и передавать другим мастерам.
-        </div>
+        <div className="about-text">{t("aboutText1")}</div>
+        <div className="about-text">{t("aboutText2")}</div>
         <div className="about-contact">
-          <span className="about-contact-label">Поддержка / связь:</span>
-          <a href="tel:+998941533899">+998 94 153 38 99</a>
+          <span className="about-contact-label">{t("aboutSupport")}</span>
+          <div className="about-links">
+            <button
+              className="about-link"
+              title="GitHub"
+              onClick={() => {
+                openUrl(link).catch(() => {});
+              }}
+            >
+              <span className="about-ico">✦</span> GitHub — mysenselessname
+            </button>
+            <button
+              className="about-link"
+              title="Telegram"
+              onClick={() => {
+                openUrl(tg).catch(() => {});
+              }}
+            >
+              <span className="about-ico">✆</span> Telegram — @mysenselessname
+            </button>
+          </div>
         </div>
-        <div className="about-lic">
-          Собрано на открытых компонентах Tauri, React, jsPDF (лицензии MIT / Apache-2.0).
-        </div>
+        <div className="about-lic">{t("aboutLic")}</div>
         <div className="about-close">
-          <button onClick={() => useStore.getState().setShowAbout(false)}>Закрыть</button>
+          <button onClick={() => useStore.getState().setShowAbout(false)}>{t("aboutClose")}</button>
         </div>
       </div>
     </div>
@@ -69,10 +103,12 @@ function About() {
 
 export default function App() {
   const theme = useStore((s) => s.theme);
+  const lang = useStore((s) => s.lang);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
-  }, [theme]);
+    document.documentElement.setAttribute("lang", lang);
+  }, [theme, lang]);
 
   useEffect(() => {
     let un: (() => void) | null = null;

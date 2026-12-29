@@ -7,6 +7,8 @@ import {
   distToSegment,
   resolveColor,
 } from "../lib/render";
+import { tr } from "../i18n";
+
 
 type Drag =
   | { kind: "pan"; sx: number; sy: number; tx: number; ty: number }
@@ -101,7 +103,7 @@ export default function BoardCanvas() {
       ctx.fillStyle = dark ? "#5b6470" : "#8a93a0";
       ctx.font = "600 22px system-ui";
       ctx.textAlign = "center";
-      ctx.fillText("Добавьте фото платы: кнопка «Фото» слева или перетащите файл сюда", size.w / 2, size.h / 2);
+      ctx.fillText(tr(store.getState().lang, "emptyCanvas"), size.w / 2, size.h / 2);
       return;
     }
 
@@ -225,7 +227,7 @@ export default function BoardCanvas() {
       el.onerror = () => {
         console.error("[img] ошибка загрузки:", img.id, String(img.src).slice(0, 40));
         store.getState().setStatus(
-          `Ошибка загрузки изображения ${String(img.src).slice(0, 30)}…`,
+          `${tr(store.getState().lang, "stImgError")} ${String(img.src).slice(0, 30)}…`,
         );
       };
       el.src = img.src;
@@ -417,7 +419,7 @@ export default function BoardCanvas() {
       const layer = project.layers.find((l) => l.id === m.layerId);
       store.getState().setSelection([m.id]);
       if (layer?.locked) {
-        store.getState().setStatus("Слой заблокирован — редактирование недоступно");
+        store.getState().setStatus(tr(store.getState().lang, "stLayerLockedEdit"));
         return;
       }
       if (hit.part === "vertex" && hit.vertexIdx !== undefined) {
@@ -570,7 +572,7 @@ export default function BoardCanvas() {
         return;
       }
       if (hit.marker.plaqueRot) {
-        store.getState().setStatus("Повернутая плашка — редактируйте подпись на панели справа");
+        store.getState().setStatus(tr(store.getState().lang, "stRotatedPlaque"));
         return;
       }
       const canvas = canvasRef.current!;
@@ -594,7 +596,7 @@ export default function BoardCanvas() {
     const label = inline.label;
     const m = photo?.markers.find((z) => z.id === inline.id);
     if (m && label !== m.label) {
-      store.getState().updateMarkers([inline.id], { label }, "Подпись изменена");
+      store.getState().updateMarkers([inline.id], { label }, tr(store.getState().lang, "stLabelChanged"));
     }
     setInline(null);
   };
@@ -684,7 +686,7 @@ export default function BoardCanvas() {
                   }
                 }
                 pts.splice(best + 1, 0, ctxMenu.pt!);
-                store.getState().updateMarkers([markerOfCtx.id], { linePts: pts }, "Вершина добавлена");
+                store.getState().updateMarkers([markerOfCtx.id], { linePts: pts }, tr(store.getState().lang, "stVertexAdded"));
                 setCtxMenu(null);
               }}
             >
@@ -697,7 +699,7 @@ export default function BoardCanvas() {
               <button
                 onClick={() => {
                   const pts = markerOfCtx.linePts.filter((_, i) => i !== ctxMenu.vertexIdx);
-                  store.getState().updateMarkers([markerOfCtx.id], { linePts: pts }, "Вершина удалена");
+                  store.getState().updateMarkers([markerOfCtx.id], { linePts: pts }, tr(store.getState().lang, "stVertexDeleted"));
                   setCtxMenu(null);
                 }}
               >
@@ -706,30 +708,30 @@ export default function BoardCanvas() {
             )}
           <button
             onClick={() => {
-              store.getState().setStatus("Пометка выбрана — поля справа");
+              store.getState().setStatus(tr(store.getState().lang, "stMarkerSelected"));
               setCtxMenu(null);
             }}
           >
-            Редактировать
+            {tr(store.getState().lang, "editMenu")}
           </button>
           {markerOfCtx.measure === "scope" && (
             <button
               onClick={() => {
                 if (markerOfCtx.scopeImg) store.getState().openScopeViewer(markerOfCtx.id);
-                else store.getState().setStatus("Прикрепите снимок осциллографа на панели справа");
+                else store.getState().setStatus(tr(store.getState().lang, "stAttachScope"));
                 setCtxMenu(null);
               }}
             >
-              Осциллограмма…
+            {tr(store.getState().lang, "scopeMenu")}
             </button>
           )}
           <button
             onClick={() => {
-              store.getState().updateMarkers([markerOfCtx.id], { plaqueRot: markerOfCtx.plaqueRot ? 0 : 90 }, "Плашка повёрнута");
+              store.getState().updateMarkers([markerOfCtx.id], { plaqueRot: markerOfCtx.plaqueRot ? 0 : 90 }, tr(store.getState().lang, "stPlaqueRotated"));
               setCtxMenu(null);
             }}
           >
-            {markerOfCtx.plaqueRot ? "Плашка горизонтально" : "Плашка вертикально"}
+            {markerOfCtx.plaqueRot ? tr(store.getState().lang, "plaqueMenuH") : tr(store.getState().lang, "plaqueMenuV")}
           </button>
           <button
             onClick={() => {
@@ -737,7 +739,7 @@ export default function BoardCanvas() {
               setCtxMenu(null);
             }}
           >
-            Дублировать
+            {tr(store.getState().lang, "duplicate")}
           </button>
           <button
             className="danger"
@@ -746,7 +748,7 @@ export default function BoardCanvas() {
               setCtxMenu(null);
             }}
           >
-            Удалить
+            {tr(store.getState().lang, "delete")}
           </button>
           <button
             onClick={() => {
@@ -755,11 +757,11 @@ export default function BoardCanvas() {
               const idx = colors.indexOf(cur);
               store.getState().updateMarkers([markerOfCtx.id], {
                 color: colors[(idx + 1) % colors.length],
-              }, "Цвет изменён");
+              }, tr(store.getState().lang, "stColorChanged"));
               setCtxMenu(null);
             }}
           >
-            Сменить цвет
+            {tr(store.getState().lang, "changeColor")}
           </button>
         </div>
       )}

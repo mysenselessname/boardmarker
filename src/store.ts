@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { Lang, tr } from "./i18n";
 import {
   BMProject,
   FieldImage,
@@ -28,6 +29,7 @@ import { imgDisplaySize } from "./types";
 
 const AUTOSAVE_KEY = "bm.autosave.v1";
 const THEME_KEY = "bm.theme";
+const LANG_KEY = "bm.lang";
 const HISTORY_LIMIT = 60;
 
 let nudgeTs = 0;
@@ -43,6 +45,7 @@ interface StoreState {
   selectedImgId: string | null;
   tool: ToolState;
   theme: "dark" | "light";
+  lang: Lang;
   status: string;
   crashSave: BMProject | null;
   markerCount: number;
@@ -108,6 +111,7 @@ interface StoreState {
 
   setSelection(ids: string[]): void;
   setTheme(t: "dark" | "light"): void;
+  setLang(l: Lang): void;
   setProjectField(patch: Partial<BMProject>): void;
   setStatus(s: string): void;
 
@@ -251,6 +255,7 @@ export const useStore = create<StoreState>((set, get) => ({
     rounded: false,
   },
   theme: (localStorage.getItem(THEME_KEY) as "dark" | "light") || "dark",
+  lang: ((localStorage.getItem(LANG_KEY) as Lang) === "en" ? "en" : "ru") as Lang,
   status: "",
   crashSave: (() => {
     try {
@@ -420,7 +425,7 @@ export const useStore = create<StoreState>((set, get) => ({
       selection: [],
       selectedImgId: null,
       markerCount: 0,
-      status: "Создан новый проект",
+      status: S("stCreated"),
     });
     saveAutosave(p);
     const t = get().tool;
@@ -485,14 +490,14 @@ export const useStore = create<StoreState>((set, get) => ({
         imageEditMode: false,
         markerCount: p.photos.reduce((s, ph) => s + ph.markers.length, 0),
         status: isFolder
-          ? `Открыта папка: ${dir} — фото ${p.photos.length}, изображений ${imgData}/${imgTotal}`
-          : "Открыт старый файл — при сохранении будет создана папка проекта",
+          ? `${S("stOpenedFolder")}: ${dir} — ${p.photos.length} / ${imgData}/${imgTotal}`
+          : S("stOpenedLegacy"),
       });
       saveAutosave(p);
       const t = get().tool;
       set({ tool: { ...t, layerId: p.layers[0].id } });
     } catch (e) {
-      set({ status: `Ошибка открытия: ${e}` });
+      set({ status: `${S("stOpenError")}: ${e}` });
     }
   },
 
@@ -502,7 +507,7 @@ export const useStore = create<StoreState>((set, get) => ({
     const safe = project.name.replace(/[\\/:*?"<>|]/g, "_") || "проект";
     const res = await saveProjectFolder(filePath, json, files, `${safe}.boardmarker`);
     if (res) {
-      set({ filePath: res, dirty: false, status: `Сохранено в папку: ${res}` });
+      set({ filePath: res, dirty: false, status: `${S("stSaved")}: ${res}` });
     }
   },
 
@@ -512,7 +517,7 @@ export const useStore = create<StoreState>((set, get) => ({
     const safe = project.name.replace(/[\\/:*?"<>|]/g, "_") || "проект";
     const res = await saveProjectFolder(null, json, files, `${safe}.boardmarker`);
     if (res) {
-      set({ filePath: res, dirty: false, status: `Сохранено в папку: ${res}` });
+      set({ filePath: res, dirty: false, status: `${S("stSaved")}: ${res}` });
     }
   },
 
@@ -547,7 +552,7 @@ export const useStore = create<StoreState>((set, get) => ({
       const res = await readImagePath(path);
       await get().addPhotoData(res[0], res[1]);
     } catch {
-      set({ status: "Не удалось прочитать файл изображения" });
+      set({ status: S("stReadFail") });
     }
   },
 
@@ -560,9 +565,9 @@ export const useStore = create<StoreState>((set, get) => ({
       get().commit((p) => {
         p.photos.push(photo);
         p.activePhotoId = photo.id;
-      }, "Фото добавлено");
+      }, S("stPhotoAdded"));
     } catch {
-      set({ status: "Не удалось загрузить изображение" });
+      set({ status: S("stLoadFail") });
     }
   },
 
@@ -571,7 +576,7 @@ export const useStore = create<StoreState>((set, get) => ({
       const idx = p.photos.findIndex((ph) => ph.id === id);
       if (idx >= 0) p.photos.splice(idx, 1);
       if (p.activePhotoId === id) p.activePhotoId = p.photos[0]?.id ?? null;
-    }, "Фото удалено");
+    }, S("stPhotoDeleted"));
     set({ selectedImgId: null });
   },
 
@@ -625,10 +630,10 @@ export const useStore = create<StoreState>((set, get) => ({
       get().commit((p) => {
         const ph = p.photos.find((z) => z.id === p.activePhotoId);
         if (ph) ph.images.push(img);
-      }, "Изображение добавлено в поле");
+      }, S("stImgAdded"));
       set({ selectedImgId: imgId });
     } catch {
-      set({ status: "Не удалось загрузить изображение" });
+      set({ status: S("stLoadFail") });
     }
   },
 
@@ -644,7 +649,7 @@ export const useStore = create<StoreState>((set, get) => ({
     get().commit((p) => {
       const ph = p.photos.find((x) => x.id === photoId);
       if (ph) ph.images = ph.images.filter((i) => i.id !== imgId);
-    }, "Изображение удалено");
+    }, S("stImgDeleted"));
     if (get().selectedImgId === imgId) set({ selectedImgId: null });
   },
 
@@ -673,19 +678,19 @@ export const useStore = create<StoreState>((set, get) => ({
         ph.fieldW = fw;
         ph.fieldH = fh;
       }
-    }, "Размер поля изменён");
+    }, S("stFieldResized"));
   },
 
   addMarkerAt(x, y) {
     const { tool, project } = get();
     const photo = activePhoto(project);
     if (!photo) {
-      set({ status: "Сначала добавьте фото платы" });
+      set({ status: S("stNoPhoto") });
       return;
     }
     const layer = project.layers.find((l) => l.id === (tool.layerId || project.layers[0].id));
     if (!layer || layer.locked) {
-      set({ status: "Слой заблокирован или скрыт" });
+      set({ status: S("stLayerLocked") });
       return;
     }
     const m = makeMarker(tool, x, y);
@@ -697,7 +702,7 @@ export const useStore = create<StoreState>((set, get) => ({
     get().commit((p) => {
       const ph = p.photos.find((z) => z.id === p.activePhotoId);
       if (ph) ph.markers.push(m);
-    }, "Пометка добавлена");
+    }, S("stMarkerAdded"));
     set({ selection: [m.id], selectedImgId: null });
   },
 
@@ -714,7 +719,7 @@ export const useStore = create<StoreState>((set, get) => ({
       const ph = p.photos.find((z) => z.id === p.activePhotoId);
       if (!ph) return;
       ph.markers = ph.markers.filter((m) => !ids.includes(m.id));
-    }, "Удалено");
+    }, S("stDeleted"));
     set({ selection: [] });
   },
 
@@ -731,13 +736,13 @@ export const useStore = create<StoreState>((set, get) => ({
       copy.py += 24;
       ph.markers.push(copy);
       setTimeout(() => set({ selection: [copy.id] }), 0);
-    }, "Скопировано");
+    }, S("stCopied"));
   },
 
   addLayer(name) {
     get().commit((p) => {
       p.layers.push({ id: uid(), name, locked: false });
-    }, "Слой создан");
+    }, S("stLayerCreated"));
   },
 
   updateLayer(id, patch) {
@@ -750,7 +755,7 @@ export const useStore = create<StoreState>((set, get) => ({
   deleteLayer(id) {
     const { project } = get();
     if (project.layers.length <= 1) {
-      set({ status: "Нельзя удалить последний слой" });
+      set({ status: S("stLastLayer") });
       return;
     }
     get().commit((p) => {
@@ -759,7 +764,7 @@ export const useStore = create<StoreState>((set, get) => ({
         ph.hiddenLayers = ph.hiddenLayers.filter((x) => x !== id);
         for (const m of ph.markers) if (m.layerId === id) m.layerId = p.layers[0].id;
       }
-    }, "Слой удалён");
+    }, S("stLayerDeleted"));
     const t = get().tool;
     if (t.layerId === id) set({ tool: { ...t, layerId: get().project.layers[0].id } });
   },
@@ -821,13 +826,13 @@ export const useStore = create<StoreState>((set, get) => ({
         data: dataUrl,
         size,
       });
-    }, "Материал добавлен");
+    }, S("stMatAdded"));
   },
 
   removeMaterial(id) {
     get().commit((p) => {
       p.materials = p.materials.filter((m) => m.id !== id);
-    }, "Материал удалён");
+    }, S("stMatDeleted"));
   },
 
   async openMaterialDoc(id) {
@@ -836,7 +841,7 @@ export const useStore = create<StoreState>((set, get) => ({
     try {
       await openMaterial(m.data, m.name);
     } catch {
-      set({ status: "Не удалось открыть документ" });
+      set({ status: S("stDocOpenFail") });
     }
   },
 
@@ -848,6 +853,11 @@ export const useStore = create<StoreState>((set, get) => ({
   setTheme(t) {
     localStorage.setItem(THEME_KEY, t);
     set({ theme: t });
+  },
+
+  setLang(l) {
+    localStorage.setItem(LANG_KEY, l);
+    set({ lang: l, status: l === "ru" ? "Язык: русский" : "Language: English" });
   },
 
   setProjectField(patch) {
@@ -864,41 +874,43 @@ export const useStore = create<StoreState>((set, get) => ({
     const { project } = get();
     const photo = activePhoto(project);
     if (!photo) {
-      set({ status: "Нет фото для экспорта" });
+      set({ status: S("stNoPhotoExport") });
       return;
     }
     try {
-      set({ status: "Подготовка PNG…" });
+      set({ status: S("stPreparing") });
       const { renderExport } = await import("./lib/exportPng");
       const dataUrl = await renderExport(project, photo, scale, legend);
       const res = await tauriExportPng(
         dataUrl,
         `${photo.title.replace(/[\\/:*?"<>|]/g, "_")}.png`,
       );
-      if (res) set({ status: `PNG сохранён: ${res}` });
+      if (res) set({ status: `${S("stPngSaved")}: ${res}` });
     } catch (e) {
-      set({ status: `Ошибка экспорта: ${e}` });
+      set({ status: `${S("stExportError")}: ${e}` });
     }
   },
 
   async exportPdf() {
     const { project } = get();
     if (!project.photos.length) {
-      set({ status: "Нет фото для экспорта" });
+      set({ status: S("stNoPhotoExport") });
       return;
     }
     try {
-      set({ status: "Подготовка PDF…" });
+      set({ status: S("stPreparingPdf") });
       const { buildPdf } = await import("./lib/exportPdf");
       const dataUrl = await buildPdf(project);
       const safe = project.name.replace(/[\\/:*?"<>|]/g, "_");
       const res = await tauriExportPdf(dataUrl, `${safe}.pdf`);
-      if (res) set({ status: `PDF сохранён: ${res}` });
+      if (res) set({ status: `${S("stPdfSaved")}: ${res}` });
     } catch (e) {
-      set({ status: `Ошибка экспорта PDF: ${e}` });
+      set({ status: `${S("stPdfError")}: ${e}` });
     }
   },
 }));
+
+const S = (k: string) => tr(useStore.getState().lang, k);
 
 export function useActivePhoto(): Photo | null {
   return useStore((s) => s.project.photos.find((p) => p.id === s.project.activePhotoId) ?? null);

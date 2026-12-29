@@ -43,6 +43,10 @@ export async function openMaterial(dataUrl: string, name: string): Promise<void>
   return invoke("open_material", { dataUrl, name });
 }
 
+export async function openUrl(url: string): Promise<void> {
+  return invoke("open_url", { url });
+}
+
 export function loadImageSize(src: string): Promise<{ w: number; h: number }> {
   return new Promise((resolve, reject) => {
     const img = new Image();

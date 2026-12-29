@@ -37,6 +37,13 @@ fn read_image_file(p: &std::path::Path) -> Result<String, String> {
 }
 
 #[tauri::command(async)]
+async fn open_url(app: tauri::AppHandle, url: String) -> Result<(), String> {
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command(async)]
 async fn read_document_file(
     app: tauri::AppHandle,
 ) -> Result<Option<(String, String, u64)>, String> {
@@ -322,6 +329,7 @@ pub fn run() {
             read_image_path,
             read_document_file,
             open_material,
+            open_url,
             export_png,
             export_pdf
         ])

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useStore } from "../store";
 import { FIELD_FORMATS, PX_PER_CM } from "../types";
+import { useT } from "../i18n";
 
 function Section({
   title,
@@ -28,9 +29,9 @@ function Section({
 
 export default function LeftPanel() {
   const s = useStore();
+  const t = useT();
   const p = s.project;
   const [newLayer, setNewLayer] = useState("");
-  const [newGroup, setNewGroup] = useState("");
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameVal, setRenameVal] = useState("");
   const [layerRenaming, setLayerRenaming] = useState<string | null>(null);
@@ -41,46 +42,39 @@ export default function LeftPanel() {
   const fieldWcm = Math.round((p.fieldW / PX_PER_CM) * 10) / 10;
   const fieldHcm = Math.round((p.fieldH / PX_PER_CM) * 10) / 10;
   const matchedFormat = FIELD_FORMATS.find(
-    (f) =>
-      Math.abs(f.w - fieldWcm) < 0.05 &&
-      Math.abs(f.h - fieldHcm) < 0.05,
+    (f) => Math.abs(f.w - fieldWcm) < 0.05 && Math.abs(f.h - fieldHcm) < 0.05,
   );
   const fieldFormatId = matchedFormat?.id ?? "custom";
 
   return (
     <div className="leftpanel">
-      <Section title="Проект">
+      <Section title={t("project")}>
         {s.crashSave && (
           <div className="crash-banner">
-            Найдено аварийное автосохранение
+            {t("crashFound")}
             <div className="row">
-              <button onClick={() => s.restoreCrash()}>Восстановить</button>
+              <button onClick={() => s.restoreCrash()}>{t("restore")}</button>
               <button className="ghost" onClick={() => s.discardCrash()}>
-                Удалить
+                {t("discard")}
               </button>
             </div>
           </div>
         )}
         <label className="fld">
-          <span>Название проекта</span>
-          <input
-            value={p.name}
-            onChange={(e) => s.setProjectField({ name: e.target.value })}
-          />
+          <span>{t("projectName")}</span>
+          <input value={p.name} onChange={(e) => s.setProjectField({ name: e.target.value })} />
         </label>
         <label className="fld">
-          <span>Общая заметка</span>
+          <span>{t("projectNote")}</span>
           <textarea
             rows={3}
             value={p.note}
-            placeholder="Общая заметка проекта"
+            placeholder={t("projectNotePh")}
             onChange={(e) => s.setProjectField({ note: e.target.value })}
           />
         </label>
-        <div className="rp-sub">Рабочее поле документа</div>
-        <div className="rp-hint">
-          Единый размер для всех фото и слоёв. Экспорт PNG и PDF точно этого размера.
-        </div>
+        <div className="rp-sub">{t("fieldTitle")}</div>
+        <div className="rp-hint">{t("fieldHint")}</div>
         <select
           value={fieldFormatId}
           onChange={(e) => {
@@ -93,11 +87,11 @@ export default function LeftPanel() {
               {f.label}
             </option>
           ))}
-          <option value="custom">Свои размеры…</option>
+          <option value="custom">{t("fieldCustom")}</option>
         </select>
         <div className="row">
           <label className="fld">
-            <span>Ширина, см</span>
+            <span>{t("fieldW")}</span>
             <input
               type="number"
               step="0.1"
@@ -110,7 +104,7 @@ export default function LeftPanel() {
             />
           </label>
           <label className="fld">
-            <span>Высота, см</span>
+            <span>{t("fieldH")}</span>
             <input
               type="number"
               step="0.1"
@@ -124,13 +118,13 @@ export default function LeftPanel() {
           </label>
         </div>
         <div className="field-info">
-          {Math.round(p.fieldW)}×{Math.round(p.fieldH)} px · 150 dpi
+          {Math.round(p.fieldW)}×{Math.round(p.fieldH)} {t("fieldDpi")}
         </div>
       </Section>
 
-      <Section title="Фото" badge={p.photos.length ? String(p.photos.length) : undefined}>
+      <Section title={t("photos")} badge={p.photos.length ? String(p.photos.length) : undefined}>
         <button className="wide" onClick={() => s.addPhotoViaDialog()}>
-          + Добавить фото
+          {t("addPhoto")}
         </button>
         <div className="photo-list">
           {p.photos.map((ph) => (
@@ -163,7 +157,7 @@ export default function LeftPanel() {
               <span className="photo-count">{ph.markers.length}</span>
               <button
                 className="mini"
-                title="Переименовать"
+                title={t("rename")}
                 onClick={(e) => {
                   e.stopPropagation();
                   setRenaming(ph.id);
@@ -174,7 +168,7 @@ export default function LeftPanel() {
               </button>
               <button
                 className="mini danger"
-                title="Удалить фото"
+                title={t("deletePhoto")}
                 onClick={(e) => {
                   e.stopPropagation();
                   s.removePhoto(ph.id);
@@ -184,32 +178,28 @@ export default function LeftPanel() {
               </button>
             </div>
           ))}
-          {!p.photos.length && (
-            <div className="empty-hint">Перетащите изображение на холст или нажмите «Добавить фото». У каждой платы две стороны: A и B.</div>
-          )}
+          {!p.photos.length && <div className="empty-hint">{t("photosHint")}</div>}
         </div>
         {active && (
           <div className="row photo-ops">
             <select
               value={active.side}
-              title="Сторона платы"
+              title={t("side")}
               onChange={(e) => s.updatePhoto(active.id, { side: e.target.value })}
             >
               {["A", "B", "C", "D", "E", "F"].map((x) => (
                 <option key={x}>{x}</option>
               ))}
             </select>
-            <span className="field-info" title="Размер рабочего поля">
+            <span className="field-info" title={t("fieldTitle")}>
               {Math.round(active.fieldW)}×{Math.round(active.fieldH)} px
             </span>
           </div>
         )}
       </Section>
 
-      <Section title="Слои" badge={String(p.layers.length)}>
-        <div className="rp-hint">
-          Клик по названию — слой для новых пометок. ✎ — переименовать. 👁 — скрыть на этом фото.
-        </div>
+      <Section title={t("layers")} badge={String(p.layers.length)}>
+        <div className="rp-hint">{t("layersHint")}</div>
         <div className="layer-list">
           {p.layers.map((l) => {
             const hidden = active?.hiddenLayers.includes(l.id);
@@ -217,14 +207,14 @@ export default function LeftPanel() {
               <div key={l.id} className="layer-item">
                 <button
                   className="mini"
-                  title={hidden ? "Показать слой на этом фото" : "Скрыть слой на этом фото"}
+                  title={hidden ? t("showLayer") : t("hideLayer")}
                   onClick={() => s.togglePhotoLayer(l.id)}
                 >
                   {hidden ? "🌑" : "👁"}
                 </button>
                 <button
                   className="mini"
-                  title={l.locked ? "Разблокировать" : "Заблокировать редактирование"}
+                  title={l.locked ? t("unlock") : t("lock")}
                   onClick={() => s.updateLayer(l.id, { locked: !l.locked })}
                 >
                   {l.locked ? "🔒" : "🔓"}
@@ -247,7 +237,7 @@ export default function LeftPanel() {
                 ) : (
                   <span
                     className={`layer-name ${l.id === s.tool.layerId ? "tool-layer" : ""}`}
-                    title="Слой для новых пометок — клик выбирает"
+                    title={t("layerForNew")}
                     onClick={() => s.setTool({ layerId: l.id })}
                   >
                     {l.name}
@@ -255,7 +245,7 @@ export default function LeftPanel() {
                 )}
                 <button
                   className="mini"
-                  title="Переименовать слой"
+                  title={t("renameLayer")}
                   onClick={() => {
                     setLayerRenaming(l.id);
                     setLayerRenameVal(l.name);
@@ -263,7 +253,7 @@ export default function LeftPanel() {
                 >
                   ✎
                 </button>
-                <button className="mini danger" title="Удалить слой" onClick={() => s.deleteLayer(l.id)}>
+                <button className="mini danger" title={t("deleteLayer")} onClick={() => s.deleteLayer(l.id)}>
                   ✕
                 </button>
               </div>
@@ -272,7 +262,7 @@ export default function LeftPanel() {
         </div>
         <div className="row">
           <input
-            placeholder="Название нового слоя"
+            placeholder={t("newLayerPh")}
             value={newLayer}
             onChange={(e) => setNewLayer(e.target.value)}
             onKeyDown={(e) => {
@@ -283,7 +273,7 @@ export default function LeftPanel() {
             }}
           />
           <button
-            title="Создать слой"
+            title={t("newLayer")}
             onClick={() => {
               if (newLayer.trim()) {
                 s.addLayer(newLayer.trim());
@@ -296,74 +286,9 @@ export default function LeftPanel() {
         </div>
       </Section>
 
-      <Section title="Группы" badge={p.groups.length ? String(p.groups.length) : undefined}>
-        <div className="group-list">
-          {p.groups.map((g) => (
-            <div key={g.id} className="group-item">
-              <span className="group-color" style={{ background: g.color || "#5b6470" }} />
-              <span className="group-name">{g.name}</span>
-              <span className="photo-count">
-                {(active?.markers.filter((m) => m.groups.includes(g.id)).length) ?? 0}
-              </span>
-              {s.selection.length > 0 && (
-                <button
-                  className="mini"
-                  title="Добавить/убрать выбранные пометки"
-                  onClick={() => s.toggleMarkerGroup(s.selection, g.id)}
-                >
-                  {s.selection.every((id) =>
-                    active?.markers.find((m) => m.id === id)?.groups.includes(g.id),
-                  )
-                    ? "−"
-                    : "+"}
-                </button>
-              )}
-              <button
-                className="mini"
-                title="Цвет группы"
-                onClick={() => {
-                  const colors = ["#f2b02c", "#ff5252", "#4aa3ff", "#33c471", "#c86bff"];
-                  const i = g.color ? colors.indexOf(g.color) : -1;
-                  s.updateGroup(g.id, { color: colors[(i + 1) % colors.length] });
-                }}
-              >
-                ◐
-              </button>
-              <button className="mini danger" title="Удалить группу" onClick={() => s.deleteGroup(g.id)}>
-                ✕
-              </button>
-            </div>
-          ))}
-          {!p.groups.length && <div className="empty-hint">Группируйте пометки по узлу или задаче. Одна пометка может входить в несколько групп.</div>}
-        </div>
-        <div className="row">
-          <input
-            placeholder="Название группы"
-            value={newGroup}
-            onChange={(e) => setNewGroup(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && newGroup.trim()) {
-                s.addGroup(newGroup.trim());
-                setNewGroup("");
-              }
-            }}
-          />
-          <button
-            onClick={() => {
-              if (newGroup.trim()) {
-                s.addGroup(newGroup.trim());
-                setNewGroup("");
-              }
-            }}
-          >
-            +
-          </button>
-        </div>
-      </Section>
-
-      <Section title="Материалы" badge={p.materials.length ? String(p.materials.length) : undefined}>
+      <Section title={t("materials")} badge={p.materials.length ? String(p.materials.length) : undefined}>
         <button className="wide" onClick={() => s.addMaterial()}>
-          + Добавить датащит / документ
+          {t("addMaterial")}
         </button>
         <div className="photo-list">
           {p.materials.map((m) => (
@@ -379,7 +304,7 @@ export default function LeftPanel() {
               </span>
               <button
                 className="mini"
-                title="Открыть (двойной клик)"
+                title={t("openDoc")}
                 onClick={(e) => {
                   e.stopPropagation();
                   s.openMaterialDoc(m.id);
@@ -389,7 +314,7 @@ export default function LeftPanel() {
               </button>
               <button
                 className="mini danger"
-                title="Удалить"
+                title={t("removeDoc")}
                 onClick={(e) => {
                   e.stopPropagation();
                   s.removeMaterial(m.id);
@@ -399,28 +324,25 @@ export default function LeftPanel() {
               </button>
             </div>
           ))}
-          {!p.materials.length && (
-            <div className="empty-hint">
-              Датащиты микросхем платы хранятся внутри проекта и открываются системным
-              просмотрщиком. Двойной клик — открыть.
-            </div>
-          )}
+          {!p.materials.length && <div className="empty-hint">{t("materialsHint")}</div>}
         </div>
       </Section>
 
-      <Section title="Заметки" defaultOpen={false}>
+      <Section title={t("notes")} defaultOpen={false}>
         {active ? (
           <label className="fld">
-            <span>Заметка изображения «{active.title}»</span>
+            <span>
+              {t("photoNote")} «{active.title}»
+            </span>
             <textarea
               rows={4}
               value={active.note}
-              placeholder="Заметка текущего изображения"
+              placeholder={t("photoNotePh")}
               onChange={(e) => s.updatePhoto(active.id, { note: e.target.value })}
             />
           </label>
         ) : (
-          <div className="empty-hint">Добавьте фото.</div>
+          <div className="empty-hint">{t("addPhotoHint")}</div>
         )}
       </Section>
     </div>

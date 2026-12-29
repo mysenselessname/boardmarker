@@ -1,37 +1,38 @@
 import { useStore } from "../store";
-import { FieldImage, KINDS, KIND_LIST, Marker, ShapeType } from "../types";
+import { FieldImage, KIND_LIST, Marker, ShapeType } from "../types";
 import { resolveColor } from "../lib/render";
 import { readImageAsDataUrl } from "../lib/tauri";
+import { kindLabel, kindShortLabel, tr, useT } from "../i18n";
 
 const SHAPES: [ShapeType, string][] = [
-  ["point", "Точка"],
-  ["circle", "Круг"],
-  ["rect", "Квадрат"],
+  ["point", "shapePoint"],
+  ["circle", "shapeCircle"],
+  ["rect", "shapeRect"],
 ];
 
 function ShapeFields({
   m,
   onPatch,
+  t,
 }: {
   m: Pick<Marker, "shape" | "d" | "w" | "h" | "angle" | "lineW" | "filled" | "rounded">;
   onPatch: (patch: Partial<Marker>) => void;
+  t: (k: string) => string;
 }) {
   return (
     <>
       <div className="chip-row">
-        {SHAPES.map(([sh, label]) => (
-          <button
-            key={sh}
-            className={m.shape === sh ? "active" : ""}
-            onClick={() => onPatch({ shape: sh })}
-          >
-            {label}
+        {SHAPES.map(([sh, key]) => (
+          <button key={sh} className={m.shape === sh ? "active" : ""} onClick={() => onPatch({ shape: sh })}>
+            {t(key)}
           </button>
         ))}
       </div>
       {m.shape === "point" && (
         <label className="fld">
-          <span>Диаметр: {m.d}px</span>
+          <span>
+            {t("diameter")}: {m.d}px
+          </span>
           <input
             type="range"
             min={4}
@@ -45,7 +46,7 @@ function ShapeFields({
         <>
           <div className="row">
             <label className="fld">
-              <span>Ширина</span>
+              <span>{t("width")}</span>
               <input
                 type="number"
                 min={4}
@@ -54,7 +55,7 @@ function ShapeFields({
               />
             </label>
             <label className="fld">
-              <span>Высота</span>
+              <span>{t("height")}</span>
               <input
                 type="number"
                 min={4}
@@ -66,7 +67,7 @@ function ShapeFields({
           {m.shape === "rect" && (
             <div className="row">
               <label className="fld">
-                <span>Угол, °</span>
+                <span>{t("angle")}</span>
                 <input
                   type="number"
                   value={Math.round(m.angle)}
@@ -79,12 +80,14 @@ function ShapeFields({
                   checked={m.rounded}
                   onChange={(e) => onPatch({ rounded: e.target.checked })}
                 />
-                <span>Скруглённые</span>
+                <span>{t("rounded")}</span>
               </label>
             </div>
           )}
           <label className="fld">
-            <span>Толщина линии: {m.lineW}px</span>
+            <span>
+              {t("lineW")}: {m.lineW}px
+            </span>
             <input
               type="range"
               min={1}
@@ -99,13 +102,15 @@ function ShapeFields({
               checked={m.filled}
               onChange={(e) => onPatch({ filled: e.target.checked })}
             />
-            <span>Заливка</span>
+            <span>{t("fill")}</span>
           </label>
         </>
       )}
       {m.shape === "line" && (
         <label className="fld">
-          <span>Толщина линии: {m.lineW}px</span>
+          <span>
+            {t("lineW")}: {m.lineW}px
+          </span>
           <input
             type="range"
             min={1}
@@ -121,7 +126,9 @@ function ShapeFields({
 
 export default function RightPanel() {
   const s = useStore();
-  const t = s.tool;
+  const t = useT();
+  const lk = s.lang;
+  const tt = s.tool;
   const photo = s.project.photos.find((p) => p.id === s.project.activePhotoId);
   const selImg = photo?.images.find((i) => i.id === s.selectedImgId) ?? null;
   const selMarkers = photo?.markers.filter((m) => s.selection.includes(m.id)) ?? [];
@@ -133,48 +140,48 @@ export default function RightPanel() {
   return (
     <div className="rightpanel">
       <div className="rp-block">
-        <div className="rp-title">Новая пометка</div>
-        <div className="rp-hint">ПКМ по свободному месту на поле ставит пометку выбранного типа</div>
+        <div className="rp-title">{t("newMarker")}</div>
+        <div className="rp-hint">{t("newMarkerHint")}</div>
         <div className="chip-row">
           {KIND_LIST.map((k, i) => (
             <button
               key={k.id}
-              title={`${k.label} (клавиша ${i + 1})`}
-              className={t.measureKind === k.id ? "active kind" : "kind"}
+              title={`${kindLabel(lk, k.id)} (${t("keyHint")} ${i + 1})`}
+              className={tt.measureKind === k.id ? "active kind" : "kind"}
               style={
-                t.measureKind === k.id
+                tt.measureKind === k.id
                   ? { borderColor: k.color, background: `${k.color}26` }
                   : { borderColor: k.color }
               }
               onClick={() => s.setTool({ measureKind: k.id })}
             >
               <span className="kind-swatch" style={{ background: k.color }} />
-              {k.short}
+              {kindShortLabel(lk, k.id)}
               <span className="chip-key">{i + 1}</span>
             </button>
           ))}
         </div>
         <label className="fld">
-          <span>Подпись (необязательно)</span>
+          <span>{t("label")}</span>
           <input
-            value={t.label}
-            placeholder={t.measureKind === "scope" ? "OSC1" : KINDS[t.measureKind].label}
+            value={tt.label}
+            placeholder={tt.measureKind === "scope" ? "OSC1" : kindLabel(lk, tt.measureKind)}
             onChange={(e) => s.setTool({ label: e.target.value })}
           />
         </label>
         <div className="row">
           <label className="fld">
-            <span>Показание прибора</span>
+            <span>{t("value")}</span>
             <input
-              value={t.value}
+              value={tt.value}
               placeholder="0.00"
               onChange={(e) => s.setTool({ value: e.target.value })}
             />
           </label>
           <label className="fld">
-            <span>Единица</span>
-            <select value={t.unit} onChange={(e) => s.setTool({ unit: e.target.value })}>
-              {KINDS[t.measureKind].units.map((u) => (
+            <span>{t("unit")}</span>
+            <select value={tt.unit} onChange={(e) => s.setTool({ unit: e.target.value })}>
+              {KIND_LIST.find((k) => k.id === tt.measureKind)!.units.map((u) => (
                 <option key={u} value={u}>
                   {u || "—"}
                 </option>
@@ -182,28 +189,25 @@ export default function RightPanel() {
             </select>
           </label>
         </div>
-        {t.measureKind === "scope" && (
-          <div className="rp-hint">
-            Осциллограмма: поставьте пометку ПКМ, затем прикрепите снимок с осциллографа
-            в редакторе пометки (двойной клик по плашке открывает снимок).
-          </div>
-        )}
+        {tt.measureKind === "scope" && <div className="rp-hint">{t("scopeHint")}</div>}
         <label className="fld">
-          <span>Размер подписи: {t.fontSize}px</span>
+          <span>
+            {t("fontSize")}: {tt.fontSize}px
+          </span>
           <input
             type="range"
             min={10}
             max={28}
-            value={t.fontSize}
+            value={tt.fontSize}
             onChange={(e) => s.setTool({ fontSize: +e.target.value })}
           />
         </label>
-        <div className="rp-sub">Форма выделения</div>
-        <ShapeFields m={t} onPatch={toolPatch} />
+        <div className="rp-sub">{t("shapeTitle")}</div>
+        <ShapeFields m={tt} onPatch={toolPatch} t={t} />
         <label className="fld">
-          <span>Слой для новых пометок</span>
+          <span>{t("layerForNew")}</span>
           <select
-            value={t.layerId ?? s.project.layers[0]?.id ?? ""}
+            value={tt.layerId ?? s.project.layers[0]?.id ?? ""}
             onChange={(e) => s.setTool({ layerId: e.target.value })}
           >
             {s.project.layers.map((l) => (
@@ -217,19 +221,12 @@ export default function RightPanel() {
 
       {photo && s.imageEditMode && (
         <div className="rp-block">
-          <div className="rp-title">Редактор изображений</div>
-          {!selImg && (
-            <div className="rp-hint">
-              Кликните по изображению на поле, чтобы редактировать: тяните — перемещение,
-              угловой маркер — масштаб. Стрелки клавиатуры двигают на 1 px (Shift — 10 px).
-              Delete удаляет. В обычном режиме изображения зафиксированы.
-            </div>
-          )}
-          {selImg && (
+          <div className="rp-title">{t("imgEditorTitle")}</div>
+          {!selImg ? (
+            <div className="rp-hint">{t("imgEditorHintEmpty")}</div>
+          ) : (
             <>
-              <div className="rp-hint">
-                Тяните изображение мышью, квадратный маркер в углу — масштаб. Esc — выйти из режима.
-              </div>
+              <div className="rp-hint">{t("imgEditorHintSel")}</div>
               <div className="row">
                 <label className="fld">
                   <span>X</span>
@@ -249,20 +246,20 @@ export default function RightPanel() {
                 </label>
               </div>
               <label className="fld">
-                <span>Масштаб: {Math.round(selImg.scale * 100)}%</span>
+                <span>
+                  {t("scale")}: {Math.round(selImg.scale * 100)}%
+                </span>
                 <input
                   type="range"
                   min={3}
                   max={400}
                   value={Math.round(selImg.scale * 100)}
-                  onChange={(e) =>
-                    s.updateImage(photo.id, selImg.id, { scale: +e.target.value / 100 })
-                  }
+                  onChange={(e) => s.updateImage(photo.id, selImg.id, { scale: +e.target.value / 100 })}
                 />
               </label>
               <div className="row">
                 <button
-                  title="Повернуть на 90° против часовой"
+                  title={t("rot90ccw")}
                   onClick={() =>
                     s.updateImage(photo.id, selImg.id, {
                       rotation: (((selImg.rotation + 270) % 360) as FieldImage["rotation"]),
@@ -272,7 +269,7 @@ export default function RightPanel() {
                   ⟲ 90°
                 </button>
                 <button
-                  title="Повернуть на 90° по часовой"
+                  title={t("rot90cw")}
                   onClick={() =>
                     s.updateImage(photo.id, selImg.id, {
                       rotation: (((selImg.rotation + 90) % 360) as FieldImage["rotation"]),
@@ -284,52 +281,52 @@ export default function RightPanel() {
               </div>
               <div className="row">
                 <button
-                  title="Отразить по горизонтали"
+                  title="⇄"
                   onClick={() => s.updateImage(photo.id, selImg.id, { flipH: !selImg.flipH })}
                 >
-                  ⇄ Зеркально
+                  {t("mirror")}
                 </button>
                 <button
-                  title="Отразить по вертикали"
+                  title="⇅"
                   onClick={() => s.updateImage(photo.id, selImg.id, { flipV: !selImg.flipV })}
                 >
-                  ⇅ Верт.
+                  {t("flipV")}
                 </button>
               </div>
               <div className="row">
-                <button onClick={() => s.fitImageToField(selImg.id)}>Вписать в поле</button>
+                <button onClick={() => s.fitImageToField(selImg.id)}>{t("fitToField")}</button>
                 <button className="danger" onClick={() => s.deleteImage(photo.id, selImg.id)}>
-                  Удалить
+                  {t("delete")}
                 </button>
               </div>
             </>
           )}
           <div className="row">
-            <button onClick={() => s.addImageToField()}>＋ Ещё изображение в поле</button>
+            <button onClick={() => s.addImageToField()}>{t("addMoreImg")}</button>
           </div>
           <div className="row">
-            <button onClick={() => s.setImageEditMode(false)}>Выйти из режима (Esc)</button>
+            <button onClick={() => s.setImageEditMode(false)}>{t("exitMode")}</button>
           </div>
         </div>
       )}
 
       {sel && selMarkers.length === 1 && (
         <div className="rp-block">
-          <div className="rp-title">Редактирование пометки</div>
+          <div className="rp-title">{t("markerSel")}</div>
           <label className="fld">
-            <span>Подпись</span>
+            <span>{t("labelShort")}</span>
             <input value={sel.label} onChange={(e) => s.updateMarkers([sel.id], { label: e.target.value })} />
           </label>
           {sel.type === "measure" && (
             <div className="row">
               <label className="fld">
-                <span>Значение</span>
+                <span>{t("valueShort")}</span>
                 <input value={sel.value} onChange={(e) => s.updateMarkers([sel.id], { value: e.target.value })} />
               </label>
               <label className="fld">
-                <span>Единица</span>
+                <span>{t("unit")}</span>
                 <select value={sel.unit} onChange={(e) => s.updateMarkers([sel.id], { unit: e.target.value })}>
-                  {(sel.measure ? KINDS[sel.measure].units : [""]).map((u) => (
+                  {(sel.measure ? KIND_LIST.find((k) => k.id === sel.measure)!.units : [""]).map((u) => (
                     <option key={u} value={u}>
                       {u || "—"}
                     </option>
@@ -340,30 +337,30 @@ export default function RightPanel() {
           )}
           {sel.measure === "scope" && (
             <>
-              <div className="rp-sub">Снимок осциллографа</div>
+              <div className="rp-sub">{t("scopeSection")}</div>
               {sel.scopeImg ? (
                 <div className="scope-preview" onClick={() => s.openScopeViewer(sel.id)}>
-                  <img src={sel.scopeImg} alt="осциллограмма" />
-                  <span className="scope-hint">клик — открыть в окне</span>
+                  <img src={sel.scopeImg} alt="scope" />
+                  <span className="scope-hint">{t("openInWindow")}</span>
                 </div>
               ) : (
-                <div className="rp-hint">Снимок не прикреплён</div>
+                <div className="rp-hint">{t("noScope")}</div>
               )}
               <div className="row">
                 <button
                   onClick={async () => {
                     const res = await readImageAsDataUrl();
-                    if (res) s.updateMarkers([sel.id], { scopeImg: res[0] }, "Снимок прикреплён");
+                    if (res) s.updateMarkers([sel.id], { scopeImg: res[0] }, S("stMarkerAdded"));
                   }}
                 >
-                  {sel.scopeImg ? "Заменить снимок" : "Прикрепить снимок"}
+                  {sel.scopeImg ? t("replace") : t("attach")}
                 </button>
                 {sel.scopeImg && (
                   <button
                     className="danger"
-                    onClick={() => s.updateMarkers([sel.id], { scopeImg: null }, "Снимок удалён")}
+                    onClick={() => s.updateMarkers([sel.id], { scopeImg: null }, S("stDeleted"))}
                   >
-                    Убрать
+                    {t("remove")}
                   </button>
                 )}
               </div>
@@ -371,25 +368,27 @@ export default function RightPanel() {
           )}
           <div className="row">
             <button
-              title="Повернуть плашку с подписью"
+              title={t("plaqueRotate")}
               onClick={() =>
-                s.updateMarkers([sel.id], { plaqueRot: sel.plaqueRot ? 0 : 90 }, "Плашка повёрнута")
+                s.updateMarkers([sel.id], { plaqueRot: sel.plaqueRot ? 0 : 90 }, S("stPlaqueRotated"))
               }
             >
-              {sel.plaqueRot ? "↕ Плашка гориз." : "↕ Плашка вертик."}
+              {sel.plaqueRot ? t("plaqueHoriz") : t("plaqueVert")}
             </button>
           </div>
           <label className="fld">
-            <span>Подробная заметка</span>
+            <span>{t("noteTitle")}</span>
             <textarea
               rows={3}
               value={sel.note}
-              placeholder="Текст заметки отображается внутри сноски под основной подписью"
+              placeholder={t("notePh")}
               onChange={(e) => s.updateMarkers([sel.id], { note: e.target.value })}
             />
           </label>
           <label className="fld">
-            <span>Размер подписи: {sel.fontSize}px</span>
+            <span>
+              {t("fontSize")}: {sel.fontSize}px
+            </span>
             <input
               type="range"
               min={10}
@@ -398,11 +397,11 @@ export default function RightPanel() {
               onChange={(e) => s.updateMarkers([sel.id], { fontSize: +e.target.value })}
             />
           </label>
-          <div className="rp-sub">Форма выделения</div>
-          <ShapeFields m={sel} onPatch={(patch) => s.updateMarkers([sel.id], patch)} />
-          <div className="rp-sub">Цвет пометки</div>
+          <div className="rp-sub">{t("shapeTitle")}</div>
+          <ShapeFields m={sel} onPatch={(patch) => s.updateMarkers([sel.id], patch)} t={t} />
+          <div className="rp-sub">{t("colorTitle")}</div>
           <div className="chip-row">
-            <button onClick={() => s.updateMarkers([sel.id], { color: null })}>По типу</button>
+            <button onClick={() => s.updateMarkers([sel.id], { color: null })}>{t("colorByType")}</button>
             {["#f2b02c", "#ff5252", "#4aa3ff", "#33c471", "#c86bff", "#e8eaed"].map((c) => (
               <button
                 key={c}
@@ -413,7 +412,7 @@ export default function RightPanel() {
             ))}
           </div>
           <label className="fld">
-            <span>Слой</span>
+            <span>{t("layerForNew")}</span>
             <select
               value={sel.layerId}
               onChange={(e) => s.updateMarkers([sel.id], { layerId: e.target.value })}
@@ -425,27 +424,10 @@ export default function RightPanel() {
               ))}
             </select>
           </label>
-          {s.project.groups.length > 0 && (
-            <>
-              <div className="rp-sub">Группы</div>
-              <div className="chip-row">
-                {s.project.groups.map((g) => (
-                  <button
-                    key={g.id}
-                    className={sel.groups.includes(g.id) ? "active" : ""}
-                    style={sel.groups.includes(g.id) && g.color ? { borderColor: g.color } : undefined}
-                    onClick={() => s.toggleMarkerGroup([sel.id], g.id)}
-                  >
-                    {g.name}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
           <div className="row">
-            <button onClick={() => s.duplicateMarker(sel.id)}>Дублировать</button>
+            <button onClick={() => s.duplicateMarker(sel.id)}>{t("duplicate")}</button>
             <button className="danger" onClick={() => s.deleteMarkers([sel.id])}>
-              Удалить
+              {t("delete")}
             </button>
           </div>
         </div>
@@ -453,9 +435,13 @@ export default function RightPanel() {
 
       {selMarkers.length > 1 && (
         <div className="rp-block">
-          <div className="rp-title">Выбрано пометок: {selMarkers.length}</div>
+          <div className="rp-title">
+            {t("selectedCount")}: {selMarkers.length}
+          </div>
           <label className="fld">
-            <span>Размер подписи всем: {sel.fontSize}px</span>
+            <span>
+              {t("sizeForAll")}: {sel.fontSize}px
+            </span>
             <input
               type="range"
               min={10}
@@ -466,10 +452,10 @@ export default function RightPanel() {
           </label>
           <div className="row">
             <button onClick={() => s.updateMarkers(selMarkers.map((m) => m.id), { lineW: sel.lineW })}>
-              Толщина {sel.lineW}px всем
+              {t("thickForAll")} {sel.lineW}px
             </button>
             <button className="danger" onClick={() => s.deleteMarkers(selMarkers.map((m) => m.id))}>
-              Удалить все
+              {t("deleteAll")}
             </button>
           </div>
         </div>
@@ -477,7 +463,7 @@ export default function RightPanel() {
 
       {photo && photo.markers.length > 0 && (
         <div className="rp-block">
-          <div className="rp-title">Пометки фото</div>
+          <div className="rp-title">{t("markersList")}</div>
           <div className="marker-list">
             {photo.markers.map((m) => (
               <div
@@ -487,12 +473,14 @@ export default function RightPanel() {
               >
                 <span className="kind-swatch" style={{ background: resolveColor(m) }} />
                 <span className="marker-label">
-                  {m.type === "component" ? m.label : m.label || (m.measure ? KINDS[m.measure].label : "Заметка")}
+                  {m.type === "component"
+                    ? m.label
+                    : m.label || kindLabel(lk, m.measure ?? "note")}
                   {m.value ? ` · ${m.value}${m.unit ? " " + m.unit : ""}` : ""}
                 </span>
                 <button
                   className="mini danger"
-                  title="Удалить"
+                  title={t("delete")}
                   onClick={(e) => {
                     e.stopPropagation();
                     s.deleteMarkers([m.id]);
@@ -507,4 +495,8 @@ export default function RightPanel() {
       )}
     </div>
   );
+}
+
+function S(k: string): string {
+  return tr(useStore.getState().lang, k);
 }

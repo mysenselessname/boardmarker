@@ -1,5 +1,9 @@
-import { BMProject, KIND_LIST, Photo, imgDisplaySize } from "../types";
-import { drawField, drawMarker } from "./render";
+import { BMProject, Photo } from "../types";
+import { drawField } from "./render";
+
+import { useStore } from "../store";
+
+export const GITHUB_URL = "https://github.com/mysenselessname";
 
 export function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -24,23 +28,58 @@ export async function loadFieldImages(photo: Photo): Promise<Map<string, HTMLIma
   return map;
 }
 
+function wrapText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxW: number,
+  maxLines = 4,
+): string[] {
+  const words = text.split(/\s+/);
+  const lines: string[] = [];
+  let cur = "";
+  for (const w of words) {
+    const test = cur ? cur + " " + w : w;
+    if (ctx.measureText(test).width > maxW && cur) {
+      lines.push(cur);
+      cur = w;
+      if (lines.length >= maxLines) break;
+    } else {
+      cur = test;
+    }
+  }
+  if (cur && lines.length < maxLines) lines.push(cur);
+  if (lines.length >= maxLines) lines[maxLines - 1] += "…";
+  return lines;
+}
+
 export function buildBoardCanvas(
   project: BMProject,
   photo: Photo,
   scale: number,
-  legend: boolean,
+  _legend?: boolean,
 ): Promise<HTMLCanvasElement> {
   const d = { w: photo.fieldW, h: photo.fieldH };
   return (async () => {
     const imageEls = await loadFieldImages(photo);
+    const lang = useStore.getState().lang;
+    const dark = project.bg === "black";
 
-    const pad = 14;
-    const footerH = 52;
-    const legendW = legend ? 320 : 0;
+    const pad = 16;
+    const footerH = 46;
     const bodyW = Math.round(d.w * scale);
     const bodyH = Math.round(d.h * scale);
-    const cw = pad + bodyW + (legend ? pad + legendW : pad);
-    const ch = pad + bodyH + footerH;
+
+    const probe = document.createElement("canvas").getContext("2d")!;
+    probe.font = '400 13px "Segoe UI", system-ui, sans-serif';
+    const noteLines = project.note
+      ? wrapText(probe, project.note, bodyW - 8)
+      : [];
+
+    const nameH = 34;
+    const noteH = noteLines.length * 19;
+    const headerH = nameH + noteH + 10;
+    const cw = pad + bodyW + pad;
+    const ch = pad + headerH + 12 + bodyH + 12 + footerH;
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.min(cw, 16384));
     canvas.height = Math.max(1, Math.min(ch, 16384));
@@ -55,11 +94,35 @@ export function buildBoardCanvas(
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
-    const ox = pad;
-    const oy = pad;
+    const fg = dark ? "#eeeeee" : "#1a1d23";
+    const muted = dark ? "#9aa3af" : "#5b6470";
 
+    let hy = pad;
+    ctx.fillStyle = fg;
+    ctx.font = '600 24px "Segoe UI", system-ui, sans-serif';
+    ctx.textBaseline = "top";
+    ctx.textAlign = "left";
+    ctx.fillText(project.name, pad, hy);
+    const dateStr = new Date().toLocaleString(lang === "ru" ? "ru-RU" : "en-GB");
+    ctx.font = '400 13px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = "right";
+    ctx.fillStyle = muted;
+    ctx.fillText(`${photo.title} · ${dateStr}`, pad + bodyW, hy + 8);
+    ctx.textAlign = "left";
+    hy += nameH;
+
+    if (noteLines.length) {
+      ctx.fillStyle = muted;
+      ctx.font = '400 13px "Segoe UI", system-ui, sans-serif';
+      for (const ln of noteLines) {
+        ctx.fillText(ln, pad, hy);
+        hy += 19;
+      }
+    }
+
+    const oy = pad + headerH + 12;
     ctx.save();
-    ctx.translate(ox, oy);
+    ctx.translate(pad, oy);
     ctx.scale(scale, scale);
     drawField(ctx, photo, imageEls, {
       hideMarkers: false,
@@ -68,72 +131,20 @@ export function buildBoardCanvas(
     });
     ctx.restore();
 
-    if (legend) {
-      const lx = pad + bodyW + pad;
-      const dark = bg === "black";
-      const fg = dark ? "#eeeeee" : "#1a1d23";
-      const muted = dark ? "#9aa3af" : "#5b6470";
-      ctx.save();
-      ctx.fillStyle = fg;
-      ctx.font = '600 20px "Segoe UI", system-ui, sans-serif';
-      ctx.fillText("Легенда", lx, 34);
-      let y = 66;
-      const visible = photo.markers.filter((m) => !photo.hiddenLayers.includes(m.layerId));
-      for (const k of KIND_LIST) {
-        const items = visible.filter((m) => m.type === "measure" && m.measure === k.id);
-        if (!items.length) continue;
-        ctx.fillStyle = k.color;
-        ctx.fillRect(lx, y - 12, 5, 18);
-        ctx.fillStyle = fg;
-        ctx.font = '500 16px "Segoe UI", system-ui, sans-serif';
-        ctx.fillText(`${k.label} — ${items.length}`, lx + 14, y + 2);
-        y += 30;
-        const maxList = 24;
-        items.slice(0, maxList).forEach((m) => {
-          ctx.fillStyle = muted;
-          ctx.font = '400 13px "Segoe UI", system-ui, sans-serif';
-          const txt = `${m.label || k.label} ${m.value}${m.unit ? " " + m.unit : ""}`.trim();
-          ctx.fillText(txt, lx + 14, y + 2);
-          y += 20;
-        });
-        if (items.length > maxList) {
-          ctx.fillStyle = muted;
-          ctx.font = '400 13px "Segoe UI", system-ui, sans-serif';
-          ctx.fillText(`… ещё ${items.length - maxList}`, lx + 14, y + 2);
-          y += 20;
-        }
-        y += 8;
-      }
-      const comps = visible.filter((m) => m.type === "component");
-      if (comps.length) {
-        ctx.fillStyle = fg;
-        ctx.font = '600 16px "Segoe UI", system-ui, sans-serif';
-        ctx.fillText(`Компоненты — ${comps.length}`, lx, y + 2);
-        y += 26;
-        comps.slice(0, 30).forEach((m) => {
-          ctx.fillStyle = muted;
-          ctx.font = '400 13px "Segoe UI", system-ui, sans-serif';
-          ctx.fillText(m.label, lx + 14, y + 2);
-          y += 20;
-        });
-      }
-      ctx.restore();
-    }
-
     const fy = ch - footerH / 2;
-    const dark = bg === "black";
-    const footerFg = dark ? "#cccccc" : "#3a4150";
+    const footerFg = dark ? "#3a7bd5" : "#2563eb";
     ctx.save();
     ctx.fillStyle = "rgba(242,244,247,0.96)";
     ctx.fillRect(0, ch - footerH, canvas.width, footerH);
     ctx.fillStyle = footerFg;
-    ctx.font = '600 17px "Segoe UI", system-ui, sans-serif';
+    ctx.font = '600 15px "Segoe UI", system-ui, sans-serif';
     ctx.textBaseline = "middle";
-    ctx.fillText("BoardMarker", pad, fy);
-    ctx.font = '400 13px "Segoe UI", system-ui, sans-serif';
-    const date = new Date().toLocaleDateString("ru-RU");
+    ctx.textAlign = "left";
+    ctx.fillText("github.com/mysenselessname", pad, fy);
+    ctx.fillStyle = dark ? "#777f8a" : "#8a93a0";
+    ctx.font = '400 12px "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = "right";
-    ctx.fillText(`${project.name} · ${photo.title} · ${date}`, canvas.width - pad, fy);
+    ctx.fillText("BoardMarker", canvas.width - pad, fy);
     ctx.restore();
 
     return canvas;
@@ -150,4 +161,4 @@ export async function renderExport(
   return canvas.toDataURL("image/png");
 }
 
-export { drawMarker, imgDisplaySize };
+export { drawField };

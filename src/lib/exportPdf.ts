@@ -1,7 +1,9 @@
 import { jsPDF } from "jspdf";
-import { BMProject, KINDS, Marker, Photo } from "../types";
+import { BMProject, Marker, Photo } from "../types";
 import { buildBoardCanvas, loadFieldImages } from "./exportPng";
 import { drawField, resolveColor } from "./render";
+import { tr, kindLabel } from "../i18n";
+import { useStore } from "../store";
 
 const PT = 72 / 150;
 const SCOPE_W = 1240;
@@ -42,7 +44,6 @@ async function buildScopePageCanvas(
   const mapW = 480;
   const mapH = 360;
   const color = resolveColor(m);
-  const kind = m.measure ? KINDS[m.measure] : null;
 
   const imageEls = await loadFieldImages(photo);
   let scopeImg: HTMLImageElement | null = null;
@@ -81,11 +82,11 @@ async function buildScopePageCanvas(
   ctx.font = '700 26px "Segoe UI", system-ui, sans-serif';
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
-  ctx.fillText(m.label || kind?.label || "Осциллограмма", pad, headerH / 2 - 6);
+  ctx.fillText(m.label || kindLabel(useStore.getState().lang, "scope"), pad, headerH / 2 - 6);
   ctx.fillStyle = "#9aa3af";
   ctx.font = '400 14px "Segoe UI", system-ui, sans-serif';
   ctx.fillText(
-    `Осциллограмма · Фото: ${photo.title} (сторона ${photo.side})`,
+    `${tr(useStore.getState().lang, "scopeViewerPhoto")}: ${photo.title} (${photo.side})`,
     pad,
     headerH / 2 + 16,
   );
@@ -128,7 +129,7 @@ async function buildScopePageCanvas(
   ctx.strokeStyle = "#fff";
   ctx.lineWidth = 3;
   ctx.stroke();
-  const chip = m.label || "точка";
+  const chip = m.label || tr(useStore.getState().lang, "scopeChip");
   ctx.font = '700 15px "Segoe UI", system-ui, sans-serif';
   const tw = ctx.measureText(chip).width;
   const cx = Math.min(Math.max(mx + 14, pad), pad + mapW - tw - 16);
@@ -151,10 +152,10 @@ async function buildScopePageCanvas(
     ctx.fillText(text, tx, ty);
     ty += 26;
   };
-  label("Привязка к точке замера", true, color);
-  label(`Фото: ${photo.title} — сторона ${photo.side}`);
-  label(`Точка: ${m.label || "—"}`);
-  if (m.value) label(`Показание: ${m.value}${m.unit ? " " + m.unit : ""}`);
+  label(tr(useStore.getState().lang, "scopeBinding"), true, color);
+  label(`${tr(useStore.getState().lang, "scopePhoto")}: ${photo.title} — ${tr(useStore.getState().lang, "scopeSide")} ${photo.side}`);
+  label(`${tr(useStore.getState().lang, "scopePoint")}: ${m.label || "—"}`);
+  if (m.value) label(`${tr(useStore.getState().lang, "scopeReading")}: ${m.value}${m.unit ? " " + m.unit : ""}`);
   if (noteLines.length) {
     ty += 2;
     ctx.fillStyle = "#5b6470";
@@ -183,14 +184,17 @@ async function buildScopePageCanvas(
     ctx.fillStyle = "#9aa3af";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("снимок осциллографа недоступен", SCOPE_W / 2, sy2 + scopeH / 2);
+    ctx.fillText(tr(useStore.getState().lang, "scopeNoImg"), SCOPE_W / 2, sy2 + scopeH / 2);
   }
 
   ctx.fillStyle = "#9aa3af";
   ctx.font = '400 12px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
-  ctx.fillText("BoardMarker · отчёт по замерам", SCOPE_W - pad, H - 12);
+  ctx.fillText("github.com/mysenselessname", SCOPE_W - pad, H - 12);
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#5b6470";
+  ctx.fillText("BoardMarker", pad, H - 12);
 
   return canvas;
 }
