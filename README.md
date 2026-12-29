@@ -70,4 +70,5 @@ BoardMarker_1.0.0_x64-setup.exe`
 Приложение бесплатное. Собрано на открытых компонентах Tauri (MIT/Apache-2.0),
 React (MIT), zustand (MIT), jsPDF (MIT).
 
-Контакт: +998 94 153 38 99
+Контакты: [Telegram — @mysenselessname](https://t.me/mysenselessname) ·
+[GitHub](https://github.com/mysenselessname)
