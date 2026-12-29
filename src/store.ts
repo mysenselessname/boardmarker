@@ -915,3 +915,7 @@ const S = (k: string) => tr(useStore.getState().lang, k);
 export function useActivePhoto(): Photo | null {
   return useStore((s) => s.project.photos.find((p) => p.id === s.project.activePhotoId) ?? null);
 }
+
+if (import.meta.env.DEV) {
+  (window as unknown as Record<string, unknown>).__bmStore = useStore;
+}

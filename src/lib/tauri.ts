@@ -1,5 +1,4 @@
 import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWebview } from "@tauri-apps/api/webview";
 
 export interface SaveFileEntry {
   path: string;
@@ -57,12 +56,16 @@ export function loadImageSize(src: string): Promise<{ w: number; h: number }> {
 }
 
 export function onImageDrop(cb: (paths: string[]) => void): Promise<() => void> {
-  return getCurrentWebview().onDragDropEvent((event) => {
-    if (event.payload.type === "drop") {
-      const paths = (event.payload.paths as string[]).filter((p) =>
-        /\.(png|jpe?g|webp|bmp|gif)$/i.test(p),
-      );
-      if (paths.length) cb(paths);
-    }
-  });
+  return import("@tauri-apps/api/webview")
+    .then(({ getCurrentWebview }) =>
+      getCurrentWebview().onDragDropEvent((event) => {
+        if (event.payload.type === "drop") {
+          const paths = (event.payload.paths as string[]).filter((p) =>
+            /\.(png|jpe?g|webp|bmp|gif)$/i.test(p),
+          );
+          if (paths.length) cb(paths);
+        }
+      }),
+    )
+    .catch(() => () => {});
 }
