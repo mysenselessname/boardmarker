@@ -1,0 +1,115 @@
+name: 🐞 Баг-репорт
+description: Сообщить об ошибке, чтобы сделать программу лучше
+title: "[BUG]: "
+labels: ["bug"]
+assignees:
+  - mysenselessname
+body:
+  - type: markdown
+    attributes:
+      value: |
+        #### Спасибо, что нашли время заполнить баг-репорт!
+
+        Чем подробнее описание — тем быстрее починим. Скриншоты и файл проекта
+        очень помогают (можно перетащить прямо в это поле).
+
+  - type: dropdown
+    id: version
+    attributes:
+      label: Версия программы
+      description: Версия указана в окне «О программе» (кнопка ⓘ справа сверху)
+      options:
+        - 1.1.0
+        - 1.0.0
+        - Другая / не знаю
+    validations:
+      required: true
+
+  - type: dropdown
+    id: section
+    attributes:
+      label: Какая часть программы?
+      options:
+        - Замеры и пометки (постановка, редактирование, плашки)
+        - Осциллограммы (снимки, окно просмотра, PDF)
+        - Экспорт PNG / PDF
+        - Проекты (сохранение, открытие, папка проекта)
+        - Изображения и рабочее поле (редактор, линейка, форматы)
+        - Слои, отмена/повтор, автосохранение
+        - Датащиты / материалы
+        - Интерфейс (перевод, темы, клавиши)
+        - Установка / запуск
+        - Другое
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Система
+      render: true
+      placeholder: |
+        - ОС: [например Windows 11 / Windows 10 / Ubuntu 24.04]
+        - Установлена через установщик (.exe / .deb)
+      value: |
+        - ОС: [например Windows 11]
+        - Установка: [.exe / .deb]
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: Что произошло? (опишите ошибку)
+      description: И что должно было произойти вместо этого?
+      placeholder: |
+        Поставил замер сопротивления, ввёл значение, сохранил проект.
+        При открытии проекта пометка сместилась...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги для повторения
+      description: "По шагам: что нажимали, чтобы ошибка появилась"
+      placeholder: |
+        1. Открыл проект
+        2. Нажал ПКМ по полю
+        3. ...
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: project
+    attributes:
+      label: Приложить папку проекта?
+      description: |
+        Если проблема с проектом — заархивируйте папку проекта (ZIP: project.json + images/ + docs/)
+        и перетащите архив в поле «Скриншоты и файлы» ниже. Данные нужны только для отладки.
+      options:
+        - label: Я приложил ZIP папки проекта (по возможности)
+          required: false
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Скриншоты и файлы
+      description: Перетащите картинки прямо сюда
+      placeholder: Перетащите файлы сюда
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Текст ошибки из статус-бара
+      description: Если внизу окна было сообщение об ошибке — скопируйте его сюда
+      render: shell
+
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Дополнительно
+      description: "Любой контекст: предположения, как чинить, что уже пробовали"
+      placeholder: Необязательно

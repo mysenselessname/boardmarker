@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 💬 Telegram
+    url: https://t.me/mysenselessname
+    about: Быстрый вопрос — напишите в Telegram
+  - name: 📃 README
+    url: https://github.com/mysenselessname/boardmarker#readme
+    about: Инструкция по установке и сборке

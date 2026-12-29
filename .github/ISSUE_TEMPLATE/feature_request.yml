@@ -1,0 +1,66 @@
+name: 💡 Предложение функции
+description: Предложить идею для BoardMarker
+title: "[FEATURE]: "
+labels: ["enhancement"]
+assignees:
+  - mysenselessname
+body:
+  - type: markdown
+    attributes:
+      value: |
+        #### Спасибо за идею!
+
+        Опишите, какой задачи не хватает в работе мастера — так проще понять,
+        как функцию сделать удобной.
+
+  - type: dropdown
+    id: section
+    attributes:
+      label: К какой части относится?
+      options:
+        - Замеры и пометки
+        - Осциллограммы
+        - Экспорт PNG / PDF / печать
+        - Проекты и файлы
+        - Изображения и рабочее поле
+        - Интерфейс (перевод, темы, горячие клавиши)
+        - Другое
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: duplicates
+    attributes:
+      label: Уже есть такой issue?
+      description: Сначала поищите среди существующих (https://github.com/mysenselessname/boardmarker/issues)
+      options:
+        - label: Я поискал среди существующих issue
+          required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какой задачи не хватает?
+      description: |
+        Опишите проблему: что вы пытаетесь сделать и что мешает.
+      placeholder: Я делаю [...] и мне неудобно, потому что [...]
+    validations:
+      required: false
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Как вы видите решение?
+      description: |
+        Чёткое описание желаемого поведения. Если есть альтернативы — упомяните.
+    validations:
+      required: true
+
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Дополнительно
+      description: |
+        Скриншоты, примеры из других программ — всё, что поможет понять идею.
+    validations:
+      required: false
